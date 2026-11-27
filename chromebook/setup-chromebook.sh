@@ -24,6 +24,7 @@ BROWSER=firefox-esr        # firefox-esr | chromium | none
 ZRAM=auto                  # on | off | auto (on below 8 GB RAM)
 COUNTRY=""                 # two-letter Wi-Fi country code, e.g. US
 AUTOLOGIN=0
+REMOVE_DESKTOP=0
 KALI=0
 UPGRADE=1
 
@@ -70,6 +71,10 @@ Usage: bash $0 [options]
   --zram on|off            Compressed swap in RAM (default: on when RAM < 8 GB).
   --country CC             Wi-Fi country code (e.g. US). Without it Linux uses a
                            cautious default and may not see some router channels.
+  --remove-desktop         Remove an existing desktop (Xfce, GNOME, KDE, LXQt...) and its
+                           login screen, so tty1 + startx/i3 is all that's left.
+                           Run it from a text console (Ctrl+Alt+F2) or SSH, not
+                           inside the desktop: removing it ends that session.
   --autologin              Log in automatically on tty1 (straight into i3).
   --no-upgrade             Skip the final apt full-upgrade.
   -h, --help               This help.
@@ -94,6 +99,7 @@ while [[ $# -gt 0 ]]; do
     --zram)        ZRAM=${2:?}; shift ;;
     --country)     COUNTRY=${2:?}; shift ;;
     --autologin)   AUTOLOGIN=1 ;;
+    --remove-desktop) REMOVE_DESKTOP=1 ;;
     --no-upgrade)  UPGRADE=0 ;;
     -h|--help)     usage; exit 0 ;;
     *)             usage; die "unknown option: $1" ;;
@@ -108,6 +114,12 @@ done
 [[ -z $COUNTRY || $COUNTRY =~ ^[A-Za-z]{2}$ ]] || die "--country must be a two-letter code like US"
 COUNTRY=${COUNTRY^^}
 [[ $EUID -ne 0 ]] || die "run as your normal user (it uses sudo where needed), not root"
+if [[ $REMOVE_DESKTOP == 1 ]]; then
+  [[ $DESKTOP == i3 ]] || die "--remove-desktop needs --desktop i3 (or you'd be left with no desktop at all)"
+  if [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+    die "--remove-desktop can't run inside the desktop it removes. Press Ctrl+Alt+F2, log in there, and run it again."
+  fi
+fi
 command -v sudo >/dev/null || die "sudo is missing: as root run 'apt install sudo && adduser $(id -un) sudo', then log in again"
 
 # Resolve the tool list
@@ -414,6 +426,30 @@ if [[ $KALI == 1 ]]; then
     distrobox enter kali -- sudo DEBIAN_FRONTEND=noninteractive apt-get install -y kali-linux-headless
     note "enter with: distrobox enter kali"
   fi
+fi
+
+if [[ $REMOVE_DESKTOP == 1 ]]; then
+  say "Removing the old desktop and login screen"
+  # Boot to the text console from now on
+  sudo systemctl set-default multi-user.target
+  for dm in lightdm gdm3 gdm sddm lxdm slim xdm; do
+    sudo systemctl disable "$dm" 2>/dev/null || true
+  done
+  # Keep everything this script installed: apt-get install marks packages that
+  # were only pulled in by the desktop as manually installed, so autoremove
+  # below doesn't take them.
+  mapfile -t old < <(dpkg-query -W -f '${binary:Package} ${db:Status-Status}\n' 2>/dev/null \
+    | awk '$2=="installed"{print $1}' \
+    | grep -E '^(task-.*desktop|xfce4.*|xfdesktop4.*|xfwm4.*|xfconf|thunar.*|lightdm.*|gdm3|sddm.*|lxdm|slim|xdm|gnome-shell|gnome-session.*|plasma-desktop|plasma-workspace|lxqt.*|lxde.*|lxsession.*|cinnamon.*|mate-desktop.*|mate-session.*)(:.*)?$' || true)
+  if [[ ${#old[@]} -gt 0 ]]; then
+    note "removing: ${old[*]}"
+    sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "${old[@]}"
+  else
+    note "no desktop packages found"
+  fi
+  # Never drop the essentials, even if the desktop had pulled them in
+  sudo apt-mark manual network-manager i3-wm xinit xserver-xorg-core >/dev/null 2>&1 || true
+  [[ $BROWSER != none ]] && sudo apt-mark manual "$BROWSER" >/dev/null 2>&1 || true
 fi
 
 if [[ $UPGRADE == 1 ]]; then

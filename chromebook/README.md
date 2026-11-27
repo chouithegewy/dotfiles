@@ -64,7 +64,8 @@ Check any other model's write-protect method in MrChromebox's
 7. **After install**:
    ```
    sudo bash setup-wifi.sh --country US
-   bash setup-chromebook.sh --country US        # --help for tool groups, --kali, --autologin
+   bash setup-chromebook.sh --country US        # --help: tool groups, --kali, --autologin,
+                                                 # --remove-desktop (replace an existing Xfce etc.)
    ```
 
 ## Things that went wrong, and the fix
