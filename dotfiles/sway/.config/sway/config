@@ -18,7 +18,7 @@ exec_always ~/.local/bin/sway-idle-daemon
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway
 exec systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP
 
-bindsym $mod+Return exec foot
+bindsym $mod+Return exec ghostty
 bindsym $mod+Shift+q kill
 bindsym $mod+d exec rofi -show drun
 bindsym Mod4+l exec swaylock --color 000000

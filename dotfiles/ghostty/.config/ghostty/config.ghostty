@@ -1,0 +1,3 @@
+# Touchpad (precision) scrolling is too fast at the default of 1.
+# discrete is the mouse wheel, left at its default.
+mouse-scroll-multiplier = precision:0.3,discrete:3
