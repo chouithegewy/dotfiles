@@ -1,3 +1,8 @@
 # Touchpad (precision) scrolling is too fast at the default of 1.
 # discrete is the mouse wheel, left at its default.
 mouse-scroll-multiplier = precision:0.3,discrete:3
+
+# Zoom with Ctrl+Shift+= and Ctrl+Shift+-, matching foot. These add to the
+# default Ctrl+= and Ctrl+- bindings.
+keybind = ctrl+shift+equal=increase_font_size:1
+keybind = ctrl+shift+minus=decrease_font_size:1
