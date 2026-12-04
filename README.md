@@ -69,6 +69,7 @@ In this repo the Stow packages are under `dotfiles/`, and the bootstrap applies 
 ## Notes
 
 - Your current `~/.tmux.conf` is managed by Stow, with the local mouse and clipboard settings plus copy-mode bindings for the system clipboard.
+- Super+Shift+S saves a selected screenshot and copies it locally. Super+Ctrl+Shift+S also copies that selected PNG over SSH to `david@rocksteady`'s Wayland clipboard, so Ctrl+V works in remote Codex. This replaces that host's clipboard when you use the remote shortcut. Both machines need `wl-clipboard`, and the remote host needs an active Wayland desktop. To send an image already on the local clipboard, run `clipboard-image-ssh david@rocksteady`; an optional second argument selects a PNG file instead.
 - The Sway config uses Super as the modifier, Ghostty as the terminal, Rofi as the launcher, and Waybar for the bar.
 - The foot config uses the normal monospace text font with `Symbols Nerd Font Mono` as a fallback for Neovim icons. The `fonts` bootstrap task installs that symbols font and is included in the minimum setup; run `./bootstrap.sh -y -s fonts` to install it separately. New terminal windows pick up font changes.
 - The foot config also overrides `font-decrease`, adding `Control+underscore` so Ctrl+Shift+- zooms out symmetrically with Ctrl+Shift+=. Overriding an action in `foot.ini` replaces its whole default list, so the built-in bindings are repeated there.

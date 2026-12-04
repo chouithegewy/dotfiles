@@ -21,10 +21,12 @@ exec systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DE
 bindsym $mod+Return exec ghostty
 bindsym $mod+Shift+q kill
 bindsym $mod+d exec rofi -show drun
-bindsym Mod4+l exec swaylock --color 000000
-bindsym Mod4+Shift+s exec "mkdir -p $HOME/Pictures/screenshots && grim -g \"`slurp`\" - | tee \"`date +\"$HOME/Pictures/screenshots/%Y-%m-%d_%H-%M-%S.png\"`\" | wl-copy --type image/png"
+bindsym Mod4+l exec swaylock --color 060921
+bindsym Mod4+Shift+s exec ~/.local/bin/sway-screenshot
+bindsym Mod4+Ctrl+Shift+s exec ~/.local/bin/sway-screenshot --ssh david@rocksteady
 bindsym $mod+f fullscreen toggle
 bindsym $mod+Shift+space floating toggle
+bindsym $mod+Shift+p exec ~/.local/bin/sway-workspace-to-external
 bindsym $mod+space focus mode_toggle
 bindsym $mod+Shift+e exec "swaynag -t warning -m 'Exit Sway?' -b 'Yes' 'swaymsg exit'"
 bindsym $mod+Shift+c reload
@@ -34,6 +36,9 @@ bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDI
 bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
 bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+
+bindsym --locked XF86MonBrightnessUp exec ~/.local/bin/sway-brightness +10%
+bindsym --locked XF86MonBrightnessDown exec ~/.local/bin/sway-brightness 10%-
 
 # Vim-style focus. This shifts j/k/l one position left from the i3 default
 # (j=left k=down l=up ;=right) so that h/l are horizontal and j/k vertical.
@@ -100,6 +105,7 @@ input type:keyboard {
 
 input type:touchpad {
     tap enabled
+    dwt disabled
 }
 
 output HDMI-A-3 mode 1920x1080@143.992Hz

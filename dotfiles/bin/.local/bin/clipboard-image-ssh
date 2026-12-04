@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    printf 'Usage: clipboard-image-ssh USER@HOST [IMAGE.png]\n'
+    printf 'Copy a PNG file or the local Wayland clipboard into the host\047s desktop clipboard.\n'
+}
+
+fail() {
+    printf 'clipboard-image-ssh: %s\n' "$1" >&2
+    exit 1
+}
+
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    usage
+    exit 0
+fi
+if (( $# < 1 || $# > 2 )); then
+    usage >&2
+    exit 2
+fi
+
+ssh_target=$1
+[[ -n "$ssh_target" && "$ssh_target" != -* ]] || fail "Invalid SSH destination."
+
+umask 077
+image=$(mktemp --suffix=.png)
+trap 'rm -f -- "$image"' EXIT
+if (( $# == 2 )); then
+    cp -- "$2" "$image" || fail "Cannot read $2"
+else
+    wl-paste --type image/png > "$image" || fail "The local clipboard does not contain a PNG image."
+fi
+signature=$(od -An -tx1 -N8 "$image" | tr -d ' \n')
+[[ "$signature" == 89504e470d0a1a0a ]] || fail "Input is not a PNG image."
+
+remote_script=$(cat <<'REMOTE'
+set -eu
+command -v wl-copy >/dev/null 2>&1 || {
+    printf 'Install wl-clipboard on the SSH host first.\n' >&2
+    exit 1
+}
+
+XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+if [ -z "${WAYLAND_DISPLAY:-}" ] && command -v tmux >/dev/null 2>&1; then
+    saved_display=$(tmux show-environment -g WAYLAND_DISPLAY 2>/dev/null || true)
+    case "$saved_display" in
+        WAYLAND_DISPLAY=*) WAYLAND_DISPLAY=${saved_display#WAYLAND_DISPLAY=} ;;
+    esac
+fi
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for candidate in "$XDG_RUNTIME_DIR"/wayland-*; do
+        if [ -S "$candidate" ]; then
+            WAYLAND_DISPLAY=${candidate##*/}
+            break
+        fi
+    done
+fi
+case "${WAYLAND_DISPLAY:-}" in
+    /*) display_socket=$WAYLAND_DISPLAY ;;
+    ?*) display_socket=$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ;;
+    *) printf 'No Wayland session is available on the SSH host.\n' >&2; exit 1 ;;
+esac
+[ -S "$display_socket" ] || {
+    printf 'The remote Wayland socket is unavailable: %s\n' "$display_socket" >&2
+    exit 1
+}
+export XDG_RUNTIME_DIR WAYLAND_DISPLAY
+
+# SSH sessions do not normally inherit the destination desktop's X11 display.
+if [ -z "${DISPLAY:-}" ] && command -v tmux >/dev/null 2>&1; then
+    saved_display=$(tmux show-environment -g DISPLAY 2>/dev/null || true)
+    case "$saved_display" in
+        DISPLAY=*) DISPLAY=${saved_display#DISPLAY=} ;;
+    esac
+    if [ -z "${XAUTHORITY:-}" ]; then
+        saved_authority=$(tmux show-environment -g XAUTHORITY 2>/dev/null || true)
+        case "$saved_authority" in
+            XAUTHORITY=*) XAUTHORITY=${saved_authority#XAUTHORITY=}; export XAUTHORITY ;;
+        esac
+    fi
+fi
+
+umask 077
+image=$(mktemp "$XDG_RUNTIME_DIR/clipboard-image-ssh.XXXXXX.png")
+trap 'rm -f -- "$image"' EXIT
+cat > "$image"
+[ -s "$image" ] || { printf 'No image was received.\n' >&2; exit 1; }
+# Clipboard owners fork to serve the selection. Redirect their output so they
+# do not keep the SSH connection open after copying.
+wl-copy --type image/png < "$image" >/dev/null 2>&1 || {
+    printf 'Cannot set the remote Wayland clipboard.\n' >&2
+    exit 1
+}
+clipboards="Wayland ($WAYLAND_DISPLAY)"
+if [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then
+    export DISPLAY
+    xclip -selection clipboard -target image/png < "$image" >/dev/null 2>&1 || {
+        printf 'Cannot set the remote X11 clipboard.\n' >&2
+        exit 1
+    }
+    clipboards="$clipboards and X11 ($DISPLAY)"
+fi
+printf 'PNG copied to the remote clipboard: %s.\n' "$clipboards"
+REMOTE
+)
+
+# Use a POSIX shell regardless of the remote user's login shell.
+remote_script=${remote_script//\'/\'\\\'\'}
+ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 \
+    -o ServerAliveCountMax=3 -- "$ssh_target" "sh -c '$remote_script'" < "$image"

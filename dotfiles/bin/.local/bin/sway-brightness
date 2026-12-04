@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+  printf 'Usage: sway-brightness VALUE (for example, +10%% or 10%%-)\n' >&2
+  exit 2
+fi
+
+if brightnessctl --class=backlight set "$1" >/dev/null 2>&1; then
+  exit 0
+fi
+
+# Some brightnessctl builds cannot use logind when sysfs is not writable.
+# Calculate the target without writing, then let the login session apply it.
+device_info="$(brightnessctl --class=backlight --pretend --machine-readable set "$1")"
+IFS=, read -r device device_class target_brightness _ <<< "$device_info"
+exec busctl --system call org.freedesktop.login1 \
+  /org/freedesktop/login1/session/auto org.freedesktop.login1.Session \
+  SetBrightness ssu "$device_class" "$device" "$target_brightness"

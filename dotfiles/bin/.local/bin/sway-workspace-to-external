@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Query each time so plugging in a monitor needs no configuration changes.
+# Prefer another external output, then HDMI, then a stable connector order.
+output="$(swaymsg -r -t get_outputs | jq -r '
+  [.[] | select(.active and (.name | test("^(eDP|LVDS|DSI)"; "i") | not))]
+  | sort_by([(.focused // false), (.name | startswith("HDMI") | not), .name])
+  | .[0].name // empty
+')"
+
+# With only the built-in panel connected, leave the workspace where it is.
+[[ -n "$output" ]] || exit 0
+exec swaymsg "move workspace to output \"$output\""

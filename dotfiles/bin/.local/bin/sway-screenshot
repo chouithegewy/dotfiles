@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send --app-name=Screenshot "$@" || true
+    fi
+}
+
+fail() {
+    printf 'sway-screenshot: %s\n' "$1" >&2
+    notify --urgency=critical "Screenshot failed" "$1"
+    exit 1
+}
+
+ssh_target=
+if (( $# == 2 )) && [[ $1 == --ssh && -n $2 && $2 != -* ]]; then
+    ssh_target=$2
+elif (( $# != 0 )); then
+    printf 'Usage: sway-screenshot [--ssh USER@HOST]\n' >&2
+    exit 2
+fi
+
+# Escape cancels the selection without changing the clipboard or saving a file.
+geometry=$(slurp) || exit 0
+[[ -n "$geometry" ]] || exit 0
+
+screenshot_dir=${SWAY_SCREENSHOT_DIR:-"$HOME/Pictures/screenshots"}
+mkdir -p -- "$screenshot_dir" || fail "Cannot create $screenshot_dir"
+image=$(mktemp --tmpdir="$screenshot_dir" "$(date +%Y-%m-%d_%H-%M-%S)_XXXXXX.png") \
+    || fail "Cannot create a screenshot file in $screenshot_dir"
+
+if ! grim -t png -g "$geometry" "$image"; then
+    rm -f -- "$image"
+    fail "Could not capture the selected region."
+fi
+
+if ! wl-copy --type image/png < "$image"; then
+    fail "Saved to $image, but copying to the clipboard failed."
+fi
+
+if [[ -n "$ssh_target" ]]; then
+    if ! "$(dirname -- "$0")/clipboard-image-ssh" "$ssh_target" "$image"; then
+        fail "Saved and copied locally to $image, but copying to $ssh_target failed."
+    fi
+    notify "Screenshot copied to $ssh_target" "Paste with Ctrl+V in remote Codex. Saved to $image"
+    exit 0
+fi
+
+notify "Screenshot saved and copied" "$image"

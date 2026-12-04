@@ -23,6 +23,7 @@
 !/dotfiles/bin/.local/bin/
 /dotfiles/bin/.local/bin/*
 !/dotfiles/bin/.local/bin/codex-config-clean
+!/dotfiles/bin/.local/bin/clipboard-image-ssh
 !/dotfiles/bin/.local/bin/google-chrome
 !/dotfiles/bin/.local/bin/google-chrome-stable
 !/dotfiles/bin/.local/bin/hibernate-delay-auto
@@ -31,4 +32,7 @@
 !/dotfiles/bin/.local/bin/lock-screen
 !/dotfiles/bin/.local/bin/power-mode-auto
 !/dotfiles/bin/.local/bin/slippi-launcher
+!/dotfiles/bin/.local/bin/sway-brightness
 !/dotfiles/bin/.local/bin/sway-idle-daemon
+!/dotfiles/bin/.local/bin/sway-screenshot
+!/dotfiles/bin/.local/bin/sway-workspace-to-external
