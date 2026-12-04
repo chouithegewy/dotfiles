@@ -9,8 +9,8 @@
 # discards whichever half does not match the current power source:
 #
 #            lock   screen off   suspend   hibernate
-#   battery   3m       5m          10m        15m
-#   AC       10m      20m          30m        60m
+#   battery   5m       5m          10m        15m
+#   AC        5m      20m          never      never
 #
 # The hibernate column is the second stage of suspend-then-hibernate, timed by
 # hibernate-delay-auto, since swayidle stops counting once the machine sleeps.
@@ -27,12 +27,11 @@ export PATH="$HOME/.local/bin:$PATH"
 pkill -x swayidle || true
 
 exec swayidle -w \
-  timeout 180 'idle-action lock none' \
+  timeout 300 'idle-action lock lock' \
   timeout 300 'idle-action dpms-off none' \
     resume 'swaymsg "output * dpms on"' \
-  timeout 600 'idle-action sleep lock' \
+  timeout 600 'idle-action sleep none' \
   timeout 1200 'idle-action none dpms-off' \
     resume 'swaymsg "output * dpms on"' \
-  timeout 1800 'idle-action none sleep' \
-  lock 'swaylock -f --color 000000' \
-  before-sleep 'swaylock -f --color 000000'
+  lock 'swaylock -f --color 060921' \
+  before-sleep 'swaylock -f --color 060921'
