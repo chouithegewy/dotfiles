@@ -4,7 +4,7 @@
 # suspend-then-hibernate reads its delay from sleep.conf, which cannot branch
 # on AC vs battery, so a udev rule re-runs this on every power-supply change.
 # Paired with the idle schedule in sway-idle-daemon, this gives hibernation at
-# 15 minutes idle on battery. AC never sleeps on idle, so the AC delay applies
+# 45 minutes idle on battery. AC never sleeps on idle, so the AC delay applies
 # only to a suspend-then-hibernate started by hand.
 #
 # Setting the value explicitly also opts out of systemd's battery-estimation
@@ -14,8 +14,8 @@
 # nothing to reload after writing it.
 set -euo pipefail
 
-BATTERY_DELAY="5min"
-AC_DELAY="30min"
+BATTERY_DELAY="15min"
+AC_DELAY="90min"
 
 conf_dir="/etc/systemd/sleep.conf.d"
 conf_file="${conf_dir}/99-hibernate-delay.conf"
